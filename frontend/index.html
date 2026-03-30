@@ -1,0 +1,793 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Plant Disease Detector</title>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&family=Noto+Sans+Devanagari:wght@400;600;700&family=Noto+Sans+Tamil:wght@400;600;700&family=Noto+Sans+Telugu:wght@400;600;700&display=swap"
+    rel="stylesheet" />
+  <style>
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    :root {
+      --bg: #0d1117;
+      --surface: #161b22;
+      --surface2: #1c2128;
+      --border: #30363d;
+      --text: #e6edf3;
+      --text-muted: #7d8590;
+      --green: #3fb950;
+      --green-bg: #0f2a1a;
+      --green-border: #1a4228;
+      --orange: #f0883e;
+      --orange-bg: #2a1800;
+      --orange-border: #3d2200;
+      --red: #f85149;
+    }
+
+    body {
+      font-family: 'DM Sans', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 40px 20px 80px;
+    }
+
+    body.lang-hi {
+      font-family: 'Noto Sans Devanagari', sans-serif;
+    }
+
+    body.lang-ta {
+      font-family: 'Noto Sans Tamil', sans-serif;
+    }
+
+    body.lang-te {
+      font-family: 'Noto Sans Telugu', sans-serif;
+    }
+
+    .wrapper {
+      max-width: 760px;
+      margin: 0 auto;
+    }
+
+    .lang-switcher {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      margin-bottom: 24px;
+      flex-wrap: wrap;
+    }
+
+    .lang-btn {
+      padding: 6px 14px;
+      border-radius: 20px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text-muted);
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .lang-btn:hover {
+      border-color: var(--green);
+      color: var(--text);
+    }
+
+    .lang-btn.active {
+      background: var(--green);
+      border-color: var(--green);
+      color: #000;
+      font-weight: 700;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 48px;
+      animation: fadeDown 0.6s ease both;
+    }
+
+    .logo {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .logo-icon {
+      width: 44px;
+      height: 44px;
+      background: linear-gradient(135deg, #1a4228, #3fb950);
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 22px;
+    }
+
+    h1 {
+      font-family: 'Syne', sans-serif;
+      font-size: clamp(28px, 5vw, 42px);
+      font-weight: 800;
+      letter-spacing: -1px;
+      background: linear-gradient(135deg, #e6edf3 30%, #3fb950);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .subtitle {
+      color: var(--text-muted);
+      font-size: 15px;
+      margin-top: 6px;
+    }
+
+    .upload-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 32px;
+      margin-bottom: 24px;
+      animation: fadeUp 0.6s 0.1s ease both;
+    }
+
+    .drop-zone {
+      border: 2px dashed var(--border);
+      border-radius: 12px;
+      padding: 40px 20px;
+      text-align: center;
+      cursor: pointer;
+      transition: border-color 0.2s, background 0.2s;
+      position: relative;
+    }
+
+    .drop-zone:hover,
+    .drop-zone.dragover {
+      border-color: var(--green);
+      background: rgba(63, 185, 80, 0.04);
+    }
+
+    .drop-zone input[type="file"] {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      cursor: pointer;
+      width: 100%;
+      height: 100%;
+    }
+
+    .drop-icon {
+      font-size: 36px;
+      margin-bottom: 12px;
+    }
+
+    .drop-label {
+      font-family: 'Syne', sans-serif;
+      font-weight: 600;
+      font-size: 16px;
+      color: var(--text);
+      margin-bottom: 4px;
+    }
+
+    .drop-sub {
+      color: var(--text-muted);
+      font-size: 13px;
+    }
+
+    #preview-wrap {
+      display: none;
+      margin-top: 20px;
+      border-radius: 12px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      position: relative;
+    }
+
+    #preview {
+      width: 100%;
+      max-height: 300px;
+      object-fit: cover;
+      display: block;
+    }
+
+    .preview-label {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      background: rgba(0, 0, 0, 0.6);
+      backdrop-filter: blur(8px);
+      color: #fff;
+      font-size: 12px;
+      padding: 4px 10px;
+      border-radius: 20px;
+      font-weight: 500;
+    }
+
+    #analyzeBtn {
+      display: none;
+      width: 100%;
+      margin-top: 20px;
+      padding: 14px;
+      background: var(--green);
+      color: #000;
+      font-family: 'Syne', sans-serif;
+      font-weight: 700;
+      font-size: 15px;
+      border: none;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: opacity 0.2s, transform 0.1s;
+    }
+
+    #analyzeBtn:hover:not(:disabled) {
+      opacity: 0.88;
+      transform: translateY(-1px);
+    }
+
+    #analyzeBtn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    .spinner-wrap {
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+      padding: 40px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      margin-bottom: 24px;
+    }
+
+    .spinner {
+      width: 40px;
+      height: 40px;
+      border: 3px solid var(--border);
+      border-top-color: var(--green);
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+
+    .spinner-text {
+      color: var(--text-muted);
+      font-size: 14px;
+    }
+
+    #result {
+      display: none;
+      animation: fadeUp 0.5s ease both;
+    }
+
+    .result-header {
+      border-radius: 16px 16px 0 0;
+      padding: 24px 28px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .result-header.healthy {
+      background: var(--green-bg);
+      border: 1px solid var(--green-border);
+      border-bottom: none;
+    }
+
+    .result-header.disease {
+      background: var(--orange-bg);
+      border: 1px solid var(--orange-border);
+      border-bottom: none;
+    }
+
+    .result-title {
+      font-family: 'Syne', sans-serif;
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+    }
+
+    .result-disease {
+      font-family: 'Syne', sans-serif;
+      font-size: 24px;
+      font-weight: 800;
+    }
+
+    .result-disease.healthy {
+      color: var(--green);
+    }
+
+    .result-disease.disease {
+      color: var(--orange);
+    }
+
+    .confidence-badge {
+      padding: 8px 18px;
+      border-radius: 30px;
+      font-family: 'Syne', sans-serif;
+      font-weight: 700;
+      font-size: 18px;
+    }
+
+    .confidence-badge.healthy {
+      background: rgba(63, 185, 80, 0.15);
+      color: var(--green);
+    }
+
+    .confidence-badge.disease {
+      background: rgba(240, 136, 62, 0.15);
+      color: var(--orange);
+    }
+
+    .result-body {
+      border: 1px solid var(--border);
+      border-top: none;
+      border-radius: 0 0 16px 16px;
+      overflow: hidden;
+      margin-bottom: 24px;
+    }
+
+    .result-section {
+      padding: 20px 28px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .result-section:last-child {
+      border-bottom: none;
+    }
+
+    .section-title {
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 1.2px;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .description-text {
+      color: var(--text-muted);
+      font-size: 14px;
+      line-height: 1.7;
+    }
+
+    .tip-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .tip-list li {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      font-size: 14px;
+      color: var(--text);
+      line-height: 1.6;
+    }
+
+    .tip-list li::before {
+      content: '→';
+      color: var(--green);
+      font-weight: 700;
+      flex-shrink: 0;
+      margin-top: 2px;
+    }
+
+    .tip-list.orange li::before {
+      color: var(--orange);
+    }
+
+    .timeline-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 30px;
+      padding: 8px 18px;
+      font-size: 14px;
+      font-weight: 500;
+    }
+
+    .severity-pill {
+      display: inline-block;
+      padding: 3px 12px;
+      border-radius: 20px;
+      font-size: 12px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+    }
+
+    .severity-none {
+      background: rgba(63, 185, 80, 0.15);
+      color: var(--green);
+    }
+
+    .severity-moderate {
+      background: rgba(240, 136, 62, 0.15);
+      color: var(--orange);
+    }
+
+    .error-card {
+      display: none;
+      background: rgba(248, 81, 73, 0.08);
+      border: 1px solid rgba(248, 81, 73, 0.3);
+      border-radius: 12px;
+      padding: 20px 24px;
+      color: var(--red);
+      font-size: 14px;
+      margin-bottom: 24px;
+    }
+
+    @keyframes fadeDown {
+      from {
+        opacity: 0;
+        transform: translateY(-20px);
+      }
+
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    @keyframes fadeUp {
+      from {
+        opacity: 0;
+        transform: translateY(16px);
+      }
+
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    @keyframes spin {
+      to {
+        transform: rotate(360deg);
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <div class="wrapper">
+    <div class="lang-switcher">
+      <button class="lang-btn active" onclick="setLang('en', this)">🇬🇧 English</button>
+      <button class="lang-btn" onclick="setLang('hi', this)">🇮🇳 हिन्दी</button>
+      <button class="lang-btn" onclick="setLang('ta', this)">🇮🇳 தமிழ்</button>
+      <button class="lang-btn" onclick="setLang('te', this)">🇮🇳 తెలుగు</button>
+    </div>
+    <header>
+      <div class="logo">
+        <div class="logo-icon">🌿</div>
+        <h1>PlantScan</h1>
+      </div>
+      <p class="subtitle" id="subtitleText"></p>
+    </header>
+    <div class="upload-card">
+      <div class="drop-zone" id="dropZone">
+        <input type="file" id="imageInput" accept="image/*" />
+        <div class="drop-icon">📷</div>
+        <div class="drop-label" id="dropLabel"></div>
+        <div class="drop-sub" id="dropSub"></div>
+      </div>
+      <div id="preview-wrap">
+        <span class="preview-label" id="previewLabel"></span>
+        <img id="preview" alt="Preview" />
+      </div>
+      <button id="analyzeBtn" onclick="predict()"></button>
+    </div>
+    <div class="spinner-wrap" id="spinnerWrap">
+      <div class="spinner"></div>
+      <div class="spinner-text" id="spinnerText"></div>
+    </div>
+    <div class="error-card" id="errorCard"></div>
+    <div id="result"></div>
+  </div>
+
+  <script>
+    const API_URL = "http://127.0.0.1:8000";
+    let selectedBlob = null;
+    let debounceTimer = null;
+    let currentLang = 'en';
+
+    const T = {
+      en: {
+        subtitle: "Upload a leaf photo — get instant disease detection & remedy advice",
+        dropLabel: "Drop your leaf image here",
+        dropSub: "or click to browse — JPG, PNG, WEBP up to 10MB",
+        previewLabel: "Selected Image",
+        analyzeBtn: "Analyze Plant →", analyzingBtn: "Analyzing...",
+        spinnerText: "Analyzing your plant leaf...",
+        detectionResult: "Detection Result", severity: "Severity",
+        description: "Description", immediateActions: "Immediate Actions",
+        fungicideTreatment: "Fungicide Treatment", culturalPractices: "Cultural Practices",
+        recoveryTimeline: "Recovery Timeline", preventionTips: "Prevention Tips",
+        errInvalidImage: "Please upload an image file (JPG, PNG, WEBP).",
+        errTooLarge: "File too large. Max 10MB.",
+        errConnect: "Cannot connect to server. Make sure backend is running.",
+        errServer: "Server error. Please try again.",
+        diseases: {
+          Healthy: { status: "No Disease Detected", severity: "None" },
+          Rust: { status: "Rust Disease Detected", severity: "Moderate" },
+          Powdery: { status: "Powdery Mildew Detected", severity: "Moderate" }
+        },
+        remedies: {
+          Healthy: {
+            description: "Your plant appears to be in excellent health. No signs of fungal or bacterial infection were detected.",
+            prevention: ["Continue regular watering — avoid overwatering", "Ensure 6-8 hours of sunlight daily", "Apply balanced fertilizer monthly", "Inspect leaves weekly for early signs", "Keep garden tools clean and sterilized"]
+          },
+          Rust: {
+            description: "Rust is a fungal disease appearing as orange, yellow, or brown pustules on the underside of leaves. It spreads rapidly in humid conditions.",
+            immediate_action: ["Remove and destroy all infected leaves immediately", "Do NOT compost infected material — burn or discard", "Isolate affected plant from healthy plants", "Disinfect all tools used on the infected plant"],
+            fungicide_treatment: ["Apply sulfur-based fungicide every 7-10 days", "Use copper-based fungicide as alternative", "Neem oil spray (2 tbsp per gallon) every 5 days", "Apply early morning or evening only", "Continue 2 weeks after symptoms disappear"],
+            cultural_practices: ["Avoid overhead watering — water at base only", "Prune surrounding plants to improve airflow", "Remove all plant debris from soil surface", "Rotate crops next season", "Avoid touching plants when leaves are wet"],
+            recovery_timeline: "2-4 weeks with consistent treatment",
+            prevention: ["Choose rust-resistant varieties", "Apply preventive fungicide at season start", "Maintain proper spacing for airflow", "Keep leaves dry while watering", "Monitor humidity — rust thrives above 70%"]
+          },
+          Powdery: {
+            description: "Powdery mildew appears as white or gray powdery spots on leaves, stems, and buds. It thrives in warm dry conditions with poor air circulation.",
+            immediate_action: ["Remove heavily infected leaves immediately", "Move plant to better-ventilated area", "Reduce humidity around plant if indoors", "Stop misting or wetting foliage"],
+            fungicide_treatment: ["Baking soda spray (1 tbsp + 1 tsp soap per gallon) every 3 days", "Potassium bicarbonate fungicide weekly", "Neem oil spray every 5-7 days", "Sulfur-based fungicide for severe cases", "Milk spray (40% milk, 60% water) for mild cases"],
+            cultural_practices: ["Avoid excess nitrogen fertilizer", "Water in morning so leaves dry during day", "Prune affected areas for better airflow", "Avoid overcrowding plants", "Clean up fallen leaves around plant base"],
+            recovery_timeline: "1-3 weeks with consistent treatment",
+            prevention: ["Ensure good air circulation around plants", "Avoid wetting foliage while watering", "Apply preventive neem oil spray bi-weekly", "Choose mildew-resistant varieties", "Avoid planting in shaded, poorly ventilated spots"]
+          }
+        }
+      },
+      hi: {
+        subtitle: "पत्ती की फोटो अपलोड करें — तुरंत रोग पहचान और उपचार जानें",
+        dropLabel: "यहाँ पत्ती की छवि डालें",
+        dropSub: "या क्लिक करें — JPG, PNG, WEBP अधिकतम 10MB",
+        previewLabel: "चयनित छवि",
+        analyzeBtn: "पौधे की जांच करें →", analyzingBtn: "जांच हो रही है...",
+        spinnerText: "आपकी पत्ती की जांच हो रही है...",
+        detectionResult: "जांच परिणाम", severity: "गंभीरता",
+        description: "विवरण", immediateActions: "तत्काल उपाय",
+        fungicideTreatment: "फफूंदनाशक उपचार", culturalPractices: "कृषि उपाय",
+        recoveryTimeline: "ठीक होने का समय", preventionTips: "रोकथाम के उपाय",
+        errInvalidImage: "कृपया एक छवि फ़ाइल अपलोड करें (JPG, PNG, WEBP)।",
+        errTooLarge: "फ़ाइल बहुत बड़ी है। कृपया 10MB से कम की छवि अपलोड करें।",
+        errConnect: "सर्वर से कनेक्ट नहीं हो सका।",
+        errServer: "सर्वर में त्रुटि। कृपया पुनः प्रयास करें।",
+        diseases: {
+          Healthy: { status: "कोई रोग नहीं मिला", severity: "कोई नहीं" },
+          Rust: { status: "रस्ट रोग मिला", severity: "मध्यम" },
+          Powdery: { status: "पाउडरी मिल्ड्यू मिला", severity: "मध्यम" }
+        },
+        remedies: {
+          Healthy: {
+            description: "आपका पौधा पूरी तरह से स्वस्थ दिखता है। किसी भी फंगल या बैक्टीरियल संक्रमण के कोई लक्षण नहीं मिले।",
+            prevention: ["नियमित रूप से पानी दें — अधिक पानी से बचें", "प्रतिदिन 6-8 घंटे धूप सुनिश्चित करें", "उगाने के मौसम में हर महीने संतुलित खाद डालें", "हर हफ्ते पत्तियों की जांच करें", "बागवानी के औजारों को साफ रखें"]
+          },
+          Rust: {
+            description: "रस्ट एक फफूंद रोग है जो पत्तियों की निचली सतह पर नारंगी, पीले या भूरे रंग के धब्बों के रूप में दिखता है।",
+            immediate_action: ["सभी संक्रमित पत्तियों को तुरंत हटाएं और नष्ट करें", "संक्रमित सामग्री को खाद में न डालें — जलाएं या फेंकें", "प्रभावित पौधे को स्वस्थ पौधों से अलग करें", "उपयोग किए गए औजारों को कीटाणुरहित करें"],
+            fungicide_treatment: ["हर 7-10 दिनों में सल्फर आधारित फफूंदनाशक लगाएं", "तांबे आधारित फफूंदनाशक का उपयोग करें", "नीम तेल स्प्रे हर 5 दिनों में", "सुबह या शाम को लगाएं", "लक्षण गायब होने के 2 सप्ताह बाद तक उपचार जारी रखें"],
+            cultural_practices: ["ऊपर से पानी देने से बचें — जड़ के पास पानी दें", "वायु संचार के लिए आसपास के पौधों की छंटाई करें", "मिट्टी से सभी पौधों के अवशेष हटाएं", "अगले मौसम में फसल चक्र अपनाएं", "गीली पत्तियों पर काम करने से बचें"],
+            recovery_timeline: "नियमित उपचार से 2-4 सप्ताह",
+            prevention: ["रस्ट-प्रतिरोधी पौधों की किस्में चुनें", "मौसम की शुरुआत में निवारक फफूंदनाशक लगाएं", "वायु प्रवाह के लिए उचित दूरी बनाए रखें", "पानी देते समय पत्तियों को सूखा रखें", "नमी 70% से कम रखें"]
+          },
+          Powdery: {
+            description: "पाउडरी मिल्ड्यू पत्तियों पर सफेद या भूरे रंग के पाउडर जैसे धब्बों के रूप में दिखता है।",
+            immediate_action: ["भारी संक्रमित पत्तियों को हटाएं", "पौधे को बेहतर वायु संचार वाले स्थान पर ले जाएं", "आसपास की नमी कम करें", "पत्तियों पर पानी का छिड़काव बंद करें"],
+            fungicide_treatment: ["बेकिंग सोडा घोल हर 3 दिन में", "पोटेशियम बाइकार्बोनेट साप्ताहिक लगाएं", "नीम तेल हर 5-7 दिनों में", "गंभीर संक्रमण के लिए सल्फर आधारित फफूंदनाशक", "दूध का स्प्रे हल्के संक्रमण में"],
+            cultural_practices: ["नाइट्रोजन खाद अधिक न दें", "सुबह पानी दें", "प्रभावित क्षेत्रों की छंटाई करें", "पौधों को बहुत पास न लगाएं", "आसपास की गिरी पत्तियां साफ करें"],
+            recovery_timeline: "नियमित उपचार से 1-3 सप्ताह",
+            prevention: ["अच्छा वायु संचार सुनिश्चित करें", "पानी देते समय पत्तियां न भिगोएं", "हर दो सप्ताह में नीम तेल स्प्रे करें", "मिल्ड्यू-प्रतिरोधी किस्में चुनें", "छायादार जगहों पर न लगाएं"]
+          }
+        }
+      },
+      ta: {
+        subtitle: "இலை படம் பதிவேற்றவும் — உடனடியாக நோய் கண்டறிதல் மற்றும் தீர்வு பெறவும்",
+        dropLabel: "இலை படத்தை இங்கே இடுங்கள்",
+        dropSub: "அல்லது கிளிக் செய்யவும் — JPG, PNG, WEBP அதிகபட்சம் 10MB",
+        previewLabel: "தேர்ந்தெடுக்கப்பட்ட படம்",
+        analyzeBtn: "செடியை பரிசோதிக்கவும் →", analyzingBtn: "பரிசோதிக்கிறது...",
+        spinnerText: "உங்கள் இலையை பரிசோதிக்கிறோம்...",
+        detectionResult: "பரிசோதனை முடிவு", severity: "தீவிரம்",
+        description: "விவரம்", immediateActions: "உடனடி நடவடிக்கைகள்",
+        fungicideTreatment: "பூஞ்சைக்கொல்லி சிகிச்சை", culturalPractices: "வேளாண் நடைமுறைகள்",
+        recoveryTimeline: "குணமாகும் காலம்", preventionTips: "தடுப்பு முறைகள்",
+        errInvalidImage: "படக் கோப்பை பதிவேற்றவும் (JPG, PNG, WEBP).",
+        errTooLarge: "கோப்பு மிகவும் பெரியது. 10MB-க்கும் குறைவாக இருக்கட்டும்.",
+        errConnect: "சேவையகத்துடன் இணைக்க முடியவில்லை.",
+        errServer: "சேவையக பிழை. மீண்டும் முயற்சிக்கவும்.",
+        diseases: {
+          Healthy: { status: "நோய் கண்டறியப்படவில்லை", severity: "இல்லை" },
+          Rust: { status: "துரு நோய் கண்டறியப்பட்டது", severity: "மிதமான" },
+          Powdery: { status: "பொடி பூஞ்சை கண்டறியப்பட்டது", severity: "மிதமான" }
+        },
+        remedies: {
+          Healthy: {
+            description: "உங்கள் செடி மிகவும் ஆரோக்கியமாக உள்ளது. எந்த நோய் அறிகுறியும் இல்லை.",
+            prevention: ["தொடர்ந்து தண்ணீர் பாய்ச்சவும் — அதிகமாக வேண்டாம்", "தினமும் 6-8 மணி நேரம் சூரிய வெளிச்சம்", "மாதம் ஒரு முறை சமச்சீரான உரம் இடவும்", "வாரம் ஒரு முறை இலைகளை ஆய்வு செய்யவும்", "தோட்ட கருவிகளை சுத்தமாக வைக்கவும்"]
+          },
+          Rust: {
+            description: "துரு என்பது பூஞ்சை நோயாகும். இலைகளின் அடிப்பகுதியில் நிற கொப்புளங்களாக தோன்றும்.",
+            immediate_action: ["தொற்றிய இலைகளை உடனடியாக அகற்றி அழிக்கவும்", "தொற்றிய பொருட்களை உரமாக போட வேண்டாம்", "பாதிக்கப்பட்ட செடியை தனிமைப்படுத்தவும்", "பயன்படுத்திய கருவிகளை கிருமிநாசினி செய்யவும்"],
+            fungicide_treatment: ["ஒவ்வொரு 7-10 நாட்களுக்கும் கந்தக பபூங்கொல்லி", "செம்பு அடிப்படையிலான பபூங்கொல்லி", "வேப்ப எண்ணெய் தெளிப்பு ஒவ்வொரு 5 நாட்களுக்கும்", "காலை அல்லது மாலையில் மட்டும் தெளிக்கவும்", "அறிகுறிகள் மறைந்த பின் 2 வாரம் தொடரவும்"],
+            cultural_practices: ["மேலிருந்து தண்ணீர் தர வேண்டாம்", "சுற்றியுள்ள செடிகளை கத்தரிக்கவும்", "தாவர கழிவுகளை அகற்றவும்", "அடுத்த சீசனில் பயிர் மாற்றம் செய்யவும்", "இலைகள் நனைந்திருக்கும்போது தொடாதீர்கள்"],
+            recovery_timeline: "தொடர்ந்த சிகிச்சையில் 2-4 வாரங்கள்",
+            prevention: ["துரு-எதிர்ப்பு செடி வகைகளை தேர்ந்தெடுக்கவும்", "சீசன் தொடக்கத்தில் தடுப்பு பபூங்கொல்லி", "சரியான இடைவெளி வைக்கவும்", "தண்ணீர் தரும்போது இலைகளை உலர்வாக வைக்கவும்", "ஈரப்பதத்தை 70%-க்கும் கீழே வைக்கவும்"]
+          },
+          Powdery: {
+            description: "பொடி பூஞ்சை இலைகளில் வெள்ளை அல்லது சாம்பல் நிற பொடி மாதிரி தோன்றும்.",
+            immediate_action: ["அதிகமாக தொற்றிய இலைகளை அகற்றவும்", "காற்று ஓட்டமுள்ள இடத்திற்கு மாற்றவும்", "ஈரப்பதத்தை குறைக்கவும்", "இலைகள் மீது தண்ணீர் தெளிப்பை நிறுத்தவும்"],
+            fungicide_treatment: ["சோடா தண்ணீர் கலவை ஒவ்வொரு 3 நாட்களுக்கும்", "பொட்டாசியம் பைகார்பனேட் வாரம் ஒரு முறை", "வேப்ப எண்ணெய் ஒவ்வொரு 5-7 நாட்களுக்கும்", "கடுமையான தொற்றுக்கு கந்தக பபூங்கொல்லி", "பால் தெளிப்பு லேசான தொற்றுக்கு"],
+            cultural_practices: ["நைட்ரஜன் உரம் அதிகமாக தரவேண்டாம்", "காலையில் தண்ணீர் தரவும்", "பாதிக்கப்பட்ட பகுதிகளை கத்தரிக்கவும்", "மிகவும் நெருக்கமாக நடவு செய்யாதீர்கள்", "கொட்டிய இலைகளை சுத்தம் செய்யவும்"],
+            recovery_timeline: "தொடர்ந்த சிகிச்சையில் 1-3 வாரங்கள்",
+            prevention: ["நல்ல காற்று ஓட்டம் இருக்கட்டும்", "தண்ணீர் தரும்போது இலைகளை நனைக்காதீர்கள்", "இரண்டு வாரங்களுக்கு ஒரு முறை வேப்ப எண்ணெய்", "பூஞ்சை-எதிர்ப்பு செடி வகைகளை தேர்ந்தெடுக்கவும்", "நிழலான இடங்களில் நடவு செய்யாதீர்கள்"]
+          }
+        }
+      },
+      te: {
+        subtitle: "ఆకు ఫోటో అప్లోడ్ చేయండి — వెంటనే వ్యాధి గుర్తింపు మరియు పరిహారం పొందండి",
+        dropLabel: "ఇక్కడ ఆకు చిత్రాన్ని వదలండి",
+        dropSub: "లేదా క్లిక్ చేయండి — JPG, PNG, WEBP గరిష్టంగా 10MB",
+        previewLabel: "ఎంచుకున్న చిత్రం",
+        analyzeBtn: "మొక్కను పరీక్షించండి →", analyzingBtn: "పరీక్షిస్తోంది...",
+        spinnerText: "మీ ఆకును పరీక్షిస్తున్నాము...",
+        detectionResult: "పరీక్షా ఫలితం", severity: "తీవ్రత",
+        description: "వివరణ", immediateActions: "తక్షణ చర్యలు",
+        fungicideTreatment: "శిలీంద్రనాశని చికిత్స", culturalPractices: "వ్యవసాయ పద్ధతులు",
+        recoveryTimeline: "కోలుకునే సమయం", preventionTips: "నివారణ చిట్కాలు",
+        errInvalidImage: "దయచేసి చిత్ర ఫైల్ అప్లోడ్ చేయండి (JPG, PNG, WEBP).",
+        errTooLarge: "ఫైల్ చాలా పెద్దది. 10MB కంటే తక్కువగా ఉండాలి.",
+        errConnect: "సర్వర్కు కనెక్ట్ కాలేదు.",
+        errServer: "సర్వర్ లోపం. మళ్ళీ ప్రయత్నించండి.",
+        diseases: {
+          Healthy: { status: "వ్యాధి కనుగొనబడలేదు", severity: "లేదు" },
+          Rust: { status: "తుప్పు వ్యాధి కనుగొనబడింది", severity: "మధ్యస్థం" },
+          Powdery: { status: "పొడి తెగులు కనుగొనబడింది", severity: "మధ్యస్థం" }
+        },
+        remedies: {
+          Healthy: {
+            description: "మీ మొక్క చాలా ఆరోగ్యంగా ఉంది. ఎటువంటి సోంకు సంకేతాలు కనుగొనబడలేదు.",
+            prevention: ["క్రమం తప్పకుండా నీరు పోయండి — అధికంగా వేయకండి", "రోజూ 6-8 గంటలు సూర్యరశ్మి అందేలా చూసుకోండి", "పెరుగుదల కాలంలో నెలకు ఒకసారి ఎరువు వేయండి", "వారంలో ఒకసారి ఆకులను పరీక్షించండి", "తోట పరికరాలను శుభ్రంగా ఉంచండి"]
+          },
+          Rust: {
+            description: "తుప్పు అనేది శిలీంధ్ర వ్యాధి. ఆకుల అడుగు భాగంలో నారింజ లేదా గోధుమ రంగు పొక్కులుగా కనిపిస్తుంది.",
+            immediate_action: ["సోంకు పట్టిన ఆకులు వెంటనే తొలగించి నాశనం చేయండి", "సోంకు పట్టిన పదార్థాన్ని కంపోస్ట్లో వేయకండి", "ప్రభావిత మొక్కను వేరుచేయండి", "పరికరాలను క్రిమిసంహారక ద్రావణంతో శుభ్రపరచండి"],
+            fungicide_treatment: ["ప్రతి 7-10 రోజులకు సల్ఫర్ శిలీంద్రనాశని పిచికారీ", "రాగి ఆధారిత శిలీంద్రనాశనిని ప్రత్యామ్నాయంగా వాడండి", "వేప నూనె పిచికారీ ప్రతి 5 రోజులకు", "ఉదయాన్నే లేదా సాయంత్రం పిచికారీ చేయండి", "లక్షణాలు మాయమైన తర్వాత 2 వారాలు కొనసాగించండి"],
+            cultural_practices: ["పైనుండి నీరు పోయకండి — మొక్క మొదట్లో నీరు పోయండి", "చుట్టుపక్కల మొక్కలను కత్తిరించి గాలి ప్రసరణ మెరుగుపరచండి", "మట్టి నుండి మొక్కల వ్యర్థాలు తొలగించండి", "తదుపరి సీజన్లో పంట మార్పిడి చేయండి", "ఆకులు తడిగా ఉన్నప్పుడు మొక్కలు తాకకండి"],
+            recovery_timeline: "క్రమం తప్పని చికిత్సతో 2-4 వారాలు",
+            prevention: ["తుప్పు-నిరోధక మొక్కల రకాలు ఎంచుకోండి", "సీజన్ మొదట్లో నివారణ శిలీంద్రనాశని వేయండి", "గాలి ప్రసరణ కోసం సరైన దూరం పాటించండి", "నీరు పోసేటప్పుడు ఆకులు తడవకుండా చూసుకోండి", "తేమ 70% కంటే తక్కువగా ఉండేలా చూసుకోండి"]
+          },
+          Powdery: {
+            description: "పొడి తెగులు ఆకులపై తెలుపు లేదా బూడిద రంగు పొడి మచ్చలుగా కనిపిస్తుంది.",
+            immediate_action: ["భారంగా సోంకు పట్టిన ఆకులు తొలగించి పారవేయండి", "మొక్కను మంచి గాలి ప్రసరణ ఉన్న ప్రదేశానికి మార్చండి", "మొక్క చుట్టూ తేమను తగ్గించండి", "ఆకులపై నీళ్లు చల్లడం ఆపండి"],
+            fungicide_treatment: ["బేకింగ్ సోడా ద్రావణం ప్రతి 3 రోజులకు", "పొటాషియం బైకార్బొనేట్ వారానికి ఒకసారి", "వేప నూనె ప్రతి 5-7 రోజులకు", "తీవ్రమైన సోంకుకు సల్ఫర్ శిలీంద్రనాశని", "పాల పిచికారీ తేలికపాటి సోంకుకు"],
+            cultural_practices: ["నత్రజని ఎరువులు అధికంగా వేయకండి", "ఉదయాన్నే నీరు పోయండి", "ప్రభావిత ప్రాంతాలను కత్తిరించండి", "మొక్కలను చాలా దగ్గరగా నాటకండి", "రాలిన ఆకులను శుభ్రం చేయండి"],
+            recovery_timeline: "క్రమం తప్పని చికిత్సతో 1-3 వారాలు",
+            prevention: ["అన్ని మొక్కల చుట్టూ మంచి గాలి ప్రసరణ ఉండేలా చూసుకోండి", "నీరు పోసేటప్పుడు ఆకులను తడవనివ్వకండి", "రెండు వారాలకు ఒకసారి వేప నూనె పిచికారీ", "తెగులు-నిరోధక మొక్కల రకాలు ఎంచుకోండి", "నీడలో తక్కువ గాలి ఉన్న చోట నాటకండి"]
+          }
+        }
+      }
+    };
+
+    function setLang(lang, btn) {
+      currentLang = lang;
+      const t = T[lang];
+      document.body.className = lang !== 'en' ? `lang-${lang}` : '';
+      document.querySelectorAll('.lang-btn').forEach(b => b.classList.remove('active'));
+      if (btn) btn.classList.add('active');
+      document.getElementById('subtitleText').textContent = t.subtitle;
+      document.getElementById('dropLabel').textContent = t.dropLabel;
+      document.getElementById('dropSub').textContent = t.dropSub;
+      document.getElementById('previewLabel').textContent = t.previewLabel;
+      document.getElementById('spinnerText').textContent = t.spinnerText;
+      const ab = document.getElementById('analyzeBtn');
+      if (ab.style.display !== 'none') ab.textContent = t.analyzeBtn;
+      if (window._lastResult && document.getElementById('result').style.display !== 'none') {
+        renderResult(window._lastResult);
+      }
+    }
+
+    window.onload = () => setLang('en', document.querySelector('.lang-btn'));
+
+    const dropZone = document.getElementById("dropZone");
+    dropZone.addEventListener("dragover", e => { e.preventDefault(); dropZone.classList.add("dragover"); });
+    dropZone.addEventListener("dragleave", () => dropZone.classList.remove("dragover"));
+    dropZone.addEventListener("drop", e => { e.preventDefault(); dropZone.classList.remove("dragover"); const f = e.dataTransfer.files[0]; if (f) handleFile(f); });
+    document.getElementById("imageInput").addEventListener("change", e => { clearTimeout(debounceTimer); debounceTimer = setTimeout(() => { if (e.target.files[0]) handleFile(e.target.files[0]); }, 200); });
+
+    function handleFile(file) {
+      const t = T[currentLang];
+      hideAll();
+      if (!file.type.startsWith("image/")) { showError(t.errInvalidImage); return; }
+      if (file.size > 10 * 1024 * 1024) { showError(t.errTooLarge); return; }
+      const reader = new FileReader();
+      reader.onload = e => { document.getElementById("preview").src = e.target.result; document.getElementById("preview-wrap").style.display = "block"; };
+      reader.readAsDataURL(file);
+      compressImage(file, blob => { selectedBlob = blob; const btn = document.getElementById("analyzeBtn"); btn.style.display = "block"; btn.textContent = t.analyzeBtn; });
+    }
+
+    function compressImage(file, callback) {
+      const canvas = document.createElement("canvas"), ctx = canvas.getContext("2d"), img = new window.Image();
+      img.onload = () => { const MAX = 512; let w = img.width, h = img.height; if (w > MAX || h > MAX) { if (w > h) { h = Math.round(h * MAX / w); w = MAX; } else { w = Math.round(w * MAX / h); h = MAX; } } canvas.width = w; canvas.height = h; ctx.drawImage(img, 0, 0, w, h); canvas.toBlob(callback, "image/jpeg", 0.85); };
+      img.src = URL.createObjectURL(file);
+    }
+
+    async function predict() {
+      if (!selectedBlob) return;
+      const t = T[currentLang];
+      const btn = document.getElementById("analyzeBtn");
+      btn.disabled = true; btn.textContent = t.analyzingBtn;
+      hideAll();
+      document.getElementById("spinnerWrap").style.display = "flex";
+      try {
+        const fd = new FormData(); fd.append("file", selectedBlob, "leaf.jpg");
+        const res = await fetch(`${API_URL}/predict`, { method: "POST", body: fd });
+        document.getElementById("spinnerWrap").style.display = "none";
+        if (!res.ok) { const err = await res.json().catch(() => ({})); showError(err.detail || t.errServer); return; }
+        const data = await res.json(); window._lastResult = data; renderResult(data);
+      } catch { document.getElementById("spinnerWrap").style.display = "none"; showError(t.errConnect); }
+      finally { btn.disabled = false; btn.textContent = t.analyzeBtn; }
+    }
+
+    function renderResult(data) {
+      const t = T[currentLang];
+      const { prediction, confidence } = data;
+      const isHealthy = prediction === "Healthy";
+      const pct = (confidence * 100).toFixed(1);
+      const theme = isHealthy ? "healthy" : "disease";
+      const diseaseInfo = t.diseases[prediction];
+      const remedy = t.remedies[prediction];
+      const icons = { description: '📋', immediateActions: '⚡', fungicideTreatment: '💊', culturalPractices: '🌱', recoveryTimeline: '⏱️', preventionTips: '🛡️' };
+      let html = `
+    <div class="result-header ${theme}">
+      <div>
+        <div class="result-title">${t.detectionResult}</div>
+        <div class="result-disease ${theme}">${isHealthy ? "✅ " : "⚠️ "}${diseaseInfo.status}</div>
+        <div style="margin-top:6px"><span class="severity-pill severity-${isHealthy ? 'none' : 'moderate'}">${t.severity}: ${diseaseInfo.severity}</span></div>
+      </div>
+      <div class="confidence-badge ${theme}">${pct}%</div>
+    </div>
+    <div class="result-body">
+      <div class="result-section">
+        <div class="section-title">${icons.description} ${t.description}</div>
+        <p class="description-text">${remedy.description}</p>
+      </div>`;
+      if (!isHealthy && remedy.immediate_action) {
+        html += `
+      <div class="result-section"><div class="section-title">${icons.immediateActions} ${t.immediateActions}</div><ul class="tip-list orange">${remedy.immediate_action.map(i => `<li>${i}</li>`).join("")}</ul></div>
+      <div class="result-section"><div class="section-title">${icons.fungicideTreatment} ${t.fungicideTreatment}</div><ul class="tip-list orange">${remedy.fungicide_treatment.map(i => `<li>${i}</li>`).join("")}</ul></div>
+      <div class="result-section"><div class="section-title">${icons.culturalPractices} ${t.culturalPractices}</div><ul class="tip-list orange">${remedy.cultural_practices.map(i => `<li>${i}</li>`).join("")}</ul></div>
+      <div class="result-section"><div class="section-title">${icons.recoveryTimeline} ${t.recoveryTimeline}</div><div class="timeline-pill">🗓️ ${remedy.recovery_timeline}</div></div>`;
+      }
+      html += `<div class="result-section"><div class="section-title">${icons.preventionTips} ${t.preventionTips}</div><ul class="tip-list">${remedy.prevention.map(i => `<li>${i}</li>`).join("")}</ul></div></div>`;
+      const el = document.getElementById("result");
+      el.innerHTML = html; el.style.display = "block";
+      el.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+
+    function showError(msg) { const el = document.getElementById("errorCard"); el.textContent = "⚠️ " + msg; el.style.display = "block"; }
+    function hideAll() { document.getElementById("result").style.display = "none"; document.getElementById("errorCard").style.display = "none"; document.getElementById("spinnerWrap").style.display = "none"; }
+  </script>
+</body>
+
+</html>
